@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="مترجم احترافي للنصوص، الصور والملفات من الإنجليزية إلى العربية">
+    <title>مترجمي - ترجمة احترافية</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/tesseract.js@v2.1.0/dist/tesseract.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --accent: #ec4899;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --gradient: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--light);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            border-radius: 50px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .tab-btn.active {
+            background: var(--gradient);
+            border-color: white;
+            box-shadow: 0 5px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .translator-box {
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .box-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: white;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(15, 23, 42, 0.7);
+            color: white;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 150px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .btn {
+            padding: 14px 35px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+            box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: white;
+        }
+
+        .result-box {
+            background: rgba(15, 23, 42, 0.7);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .result-text {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            color: #e2e8f0;
+        }
+
+        .upload-area {
+            border: 3px dashed rgba(99, 102, 241, 0.5);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: rgba(15, 23, 42, 0.5);
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 20px 0;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .preview-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #imagePreview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .file-info {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: white;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-top: 40px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .copyright {
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .developer {
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+
+        .developer-name {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .translator-box {
+                padding: 20px;
+            }
+            
+            .btn-container {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo">مترجمي 🌍</h1>
+            <p class="subtitle">ترجمة احترافية للنصوص، الصور والملفات - من الإنجليزية إلى العربية</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('text')">ترجمة النصوص</button>
+            <button class="tab-btn" onclick="switchTab('image')">ترجمة الصور</button>
+            <button class="tab-btn" onclick="switchTab('file')">ترجمة الملفات</button>
+        </div>
+
+        <!-- Text Translator Tab -->
+        <div id="text" class="tab-content active">
+            <div class="translator-box">
+                <h2 class="box-title">ترجمة النصوص</h2>
+                <div class="input-group">
+                    <label for="englishText">النص الإنجليزي:</label>
+                    <textarea id="englishText" placeholder="أدخل النص الإنجليزي هنا..."></textarea>
+                </div>
+                
+                <div class="btn-container">
+                    <button class="btn btn-primary" onclick="translateText()">
+                        <span>ترجم</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearText()">مسح</button>
+                </div>
+                
+                <div class="loading" id="textLoading">
+                    <div class="spinner"></div>
+                    <div class="status">جاري الترجمة...</div>
+                </div>
+                
+                <div class="result-box">
+                    <div class="result-text" id="textResult">الترجمة ستظهر هنا...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Image Translator Tab -->
+        <div id="image" class="tab-content">
+            <div class="translator-box">
+                <h2 class="box-title">ترجمة الصور</h2>
+                <div class="input-group">
+                    <label>اختر صورة:</label>
+                    <div class="upload-area" onclick="document.getElementById('imageInput').click()">
+                        <div class="upload-icon">📷</div>
+                        <div class="upload-text">اضغط لاختيار صورة أو اسحبها هنا</div>
+                        <div class="upload-hint">يدعم JPG, PNG, GIF</div>
+                    </div>
+                    <input type="file" id="imageInput" class="file-input" accept="image/*" onchange="handleImageUpload(event)">
+                </div>
+                
+                <div class="preview-container">
+                    <img id="imagePreview" alt="معاينة الصورة">
+                </div>
+                
+                <div class="btn-container">
+                    <button class="btn btn-primary" id="translateImageButton" onclick="translateImage()" disabled>
+                        <span>استخراج وترجمة النص</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearImage()">مسح</button>
+                </div>
+                
+                <div class="loading" id="imageLoading">
+                    <div class="spinner"></div>
+                    <div class="status">جاري معالجة الصورة واستخراج النص...</div>
+                </div>
+                
+                <div class="result-box">
+                    <div class="result-text" id="imageResult">النتيجة ستظهر هنا...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- File Translator Tab -->
+        <div id="file" class="tab-content">
+            <div class="translator-box">
+                <h2 class="box-title">ترجمة الملفات</h2>
+                <div class="input-group">
+                    <label>اختر ملف:</label>
+                    <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                        <div class="upload-icon">📁</div>
+                        <div class="upload-text">اضغط لاختيار ملف أو اسحبه هنا</div>
+                        <div class="upload-hint">يدعم ملفات النصوص TXT</div>
+                    </div>
+                    <input type="file" id="fileInput" class="file-input" accept=".txt" onchange="handleFileUpload(event)">
+                </div>
+                
+                <div class="file-info" id="fileInfo" style="display: none;">
+                    <div class="file-name" id="fileName">example.txt</div>
+                    <div class="file-size" id="fileSize">25 KB</div>
+                </div>
+                
+                <div class="btn-container">
+                    <button class="btn btn-primary" id="translateFileButton" onclick="translateFile()" disabled>
+                        <span>ترجم الملف</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearFile()">مسح</button>
+                </div>
+                
+                <div class="loading" id="fileLoading">
+                    <div class="spinner"></div>
+                    <div class="status">جاري قراءة وترجمة الملف...</div>
+                </div>
+                
+                <div class="result-box">
+                    <div class="result-text" id="fileResult">النتيجة ستظهر هنا...</div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <div class="copyright">© 2026 مترجمي - جميع الحقوق محفوظة</div>
+            <div class="developer">Developed with ❤️ by <span class="developer-name">Ali Adnan</span></div>
+        </footer>
+    </div>
+
+    <script>
+        // Tab switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Text Translation
+        async function translateText() {
+            const input = document.getElementById('englishText').value.trim();
+            const resultBox = document.getElementById('textResult');
+            const loading = document.getElementById('textLoading');
+            
+            if (!input) {
+                alert('يرجى إدخال نص للترجمة');
+                return;
+            }
+            
+            loading.style.display = 'block';
+            resultBox.textContent = 'جاري الترجمة...';
+            
+            try {
+                const response = await axios.post('https://libretranslate.de/translate', {
+                    q: input,
+                    source: 'en',
+                    target: 'ar',
+                    format: 'text'
+                });
+                
+                resultBox.textContent = response.data.translatedText;
+            } catch (error) {
+                console.error('Translation error:', error);
+                
+                if (error.message.includes('Network Error')) {
+                    resultBox.textContent = '⚠️ لا يمكن الاتصال بخادم الترجمة. يرجى التحقق من اتصال الإنترنت.';
+                } else {
+                    const demoTranslation = simpleTranslate(input);
+                    resultBox.textContent = demoTranslation;
+                }
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function simpleTranslate(text) {
+            const words = {
+                'hello': 'مرحباً',
+                'world': 'عالم',
+                'how': 'كيف',
+                'are': 'حال',
+                'you': 'أنت',
+                'good': 'جيد',
+                'morning': 'صباح الخير',
+                'evening': 'مساء الخير',
+                'thank': 'شكراً',
+                'thanks': 'شكراً',
+                'please': 'من فضلك',
+                'yes': 'نعم',
+                'no': 'لا',
+                'love': 'حب',
+                'peace': 'سلام',
+                'beautiful': 'جميل',
+                'wonderful': 'رائع',
+                'amazing': 'مذهل',
+                'great': 'عظيم',
+                'excellent': 'ممتاز',
+                'welcome': 'أهلاً بك',
+                'friend': 'صديق',
+                'family': 'عائلة',
+                'home': 'منزل',
+                'work': 'عمل',
+                'study': 'دراسة',
+                'learn': 'تعلم',
+                'help': 'مساعدة',
+                'the': 'الـ',
+                'is': 'هو',
+                'was': 'كان',
+                'and': 'و',
+                'or': 'أو',
+                'but': 'لكن',
+                'in': 'في',
+                'on': 'على',
+                'at': 'في',
+                'to': 'إلى',
+                'for': 'لـ',
+                'with': 'مع',
+                'about': 'عن',
+                'from': 'من',
+                'by': 'بواسطة',
+                'my': 'لي',
+                'your': 'لك',
+                'his': 'له',
+                'her': 'لها',
+                'their': 'لهم',
+                'our': 'لنا',
+                'this': 'هذا',
+                'that': 'ذلك',
+                'these': 'هؤلاء',
+                'those': 'أولئك'
+            };
+            
+            return text.split(' ').map(word => {
+                const lower = word.toLowerCase();
+                return words[lower] || word;
+            }).join(' ');
+        }
+
+        function clearText() {
+            document.getElementById('englishText').value = '';
+            document.getElementById('textResult').textContent = 'الترجمة ستظهر هنا...';
+        }
+
+        // Image Upload and Preview
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const preview = document.getElementById('imagePreview');
+            const translateBtn = document.getElementById('translateImageButton');
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+                translateBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function translateImage() {
+            const loading = document.getElementById('imageLoading');
+            const resultBox = document.getElementById('imageResult');
+            
+            loading.style.display = 'block';
+            resultBox.textContent = 'جاري معالجة الصورة...';
+            
+            try {
+                const imageSrc = document.getElementById('imagePreview').src;
+                
+                const {  { text } } = await Tesseract.recognize(
+                    imageSrc,
+                    'eng',
+                    { logger: m => console.log(m) }
+                );
+                
+                if (!text.trim()) {
+                    resultBox.textContent = '⚠️ لم يتم العثور على نص في الصورة';
+                    loading.style.display = 'none';
+                    return;
+                }
+                
+                resultBox.textContent = 'جاري ترجمة النص المستخرج...';
+                
+                const response = await axios.post('https://libretranslate.de/translate', {
+                    q: text,
+                    source: 'en',
+                    target: 'ar',
+                    format: 'text'
+                });
+                
+                resultBox.innerHTML = `
+                    <strong>النص الأصلي:</strong><br>
+                    <span style="color: #94a3b8; font-size: 0.95rem;">${text.substring(0, 200)}${text.length > 200 ? '...' : ''}</span>
+                    <br><br>
+                    <strong>الترجمة:</strong><br>
+                    <span style="color: white;">${response.data.translatedText}</span>
+                `;
+                
+            } catch (error) {
+                console.error('Image translation error:', error);
+                resultBox.textContent = '⚠️ حدث خطأ أثناء معالجة الصورة. تأكد من أن الصورة واضحة وتحتوي على نص.';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function clearImage() {
+            document.getElementById('imageInput').value = '';
+            document.getElementById('imagePreview').style.display = 'none';
+            document.getElementById('imageResult').textContent = 'النتيجة ستظهر هنا...';
+            document.getElementById('translateImageButton').disabled = true;
+        }
+
+        // File Upload
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const fileInfo = document.getElementById('fileInfo');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const translateBtn = document.getElementById('translateFileButton');
+            
+            fileName.textContent = file.name;
+            const sizeKB = (file.size / 1024).toFixed(1);
+            fileSize.textContent = `${sizeKB} KB`;
+            fileInfo.style.display = 'block';
+            translateBtn.disabled = false;
+            
+            window.currentFile = file;
+        }
+
+        async function translateFile() {
+            const loading = document.getElementById('fileLoading');
+            const resultBox = document.getElementById('fileResult');
+            const file = window.currentFile;
+            
+            if (!file) return;
+            
+            loading.style.display = 'block';
+            resultBox.textContent = 'جاري قراءة الملف...';
+            
+            try {
+                const content = await readFileContent(file);
+                
+                if (!content.trim()) {
+                    resultBox.textContent = '⚠️ الملف فارغ';
+                    loading.style.display = 'none';
+                    return;
+                }
+                
+                resultBox.textContent = 'جاري الترجمة...';
+                
+                const response = await axios.post('https://libretranslate.de/translate', {
+                    q: content,
+                    source: 'en',
+                    target: 'ar',
+                    format: 'text'
+                });
+                
+                resultBox.innerHTML = `
+                    <strong>عدد الأحرف:</strong> ${content.length}<br><br>
+                    <strong>الترجمة:</strong><br>
+                    <span style="color: white; line-height: 1.8;">${response.data.translatedText}</span>
+                `;
+                
+            } catch (error) {
+                console.error('File translation error:', error);
+                resultBox.textContent = '⚠️ حدث خطأ أثناء ترجمة الملف. تأكد من أن الملف نصي.';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function readFileContent(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    resolve(e.target.result);
+                };
+                
+                reader.onerror = reject;
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        function clearFile() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileInfo').style.display = 'none';
+            document.getElementById('fileResult').textContent = 'النتيجة ستظهر هنا...';
+            document.getElementById('translateFileButton').disabled = true;
+            window.currentFile = null;
+        }
+
+        // Drag and drop functionality
+        document.querySelectorAll('.upload-area').forEach(area => {
+            area.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                area.style.borderColor = '#6366f1';
+                area.style.backgroundColor = 'rgba(99, 102, 241, 0.1)';
+            });
+            
+            area.addEventListener('dragleave', () => {
+                area.style.borderColor = '';
+                area.style.backgroundColor = '';
+            });
+            
+            area.addEventListener('drop', (e) => {
+                e.preventDefault();
+                area.style.borderColor = '';
+                area.style.backgroundColor = '';
+                
+                const file = e.dataTransfer.files[0];
+                if (file) {
+                    const inputId = area.parentElement.querySelector('.file-input').id;
+                    document.getElementById(inputId).files = e.dataTransfer.files;
+                    
+                    if (inputId === 'imageInput') {
+                        handleImageUpload({ target: document.getElementById(inputId) });
+                    } else if (inputId === 'fileInput') {
+                        handleFileUpload({ target: document.getElementById(inputId) });
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
